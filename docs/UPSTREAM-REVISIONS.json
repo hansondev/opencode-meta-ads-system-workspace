@@ -1,0 +1,23 @@
+{
+  "recorded_at": "2026-12-24",
+  "source_organization": "bosar-academy",
+  "repositories": {
+    "cc-meta-ads-system": "072b76dc26fe78795ab2b2a80169876b8d449bfb",
+    "cc-business-context": "965387ddb9c5a13107cc8db288b4827799c8bbc0",
+    "cc-competitor-discovery": "cc25f9160161af55584de0c37bea97ebfc77317e",
+    "cc-funnel-spy": "649b4ea8b0bb4f5c5aa2d770eccec84c0e1ad05b",
+    "cc-ad-strategy": "462372ea0b4f4e11fba6c03bbbbab66526212ad7",
+    "cc-nano-banana": "057c7244b3877778f7efa28e0b582171f40a611d",
+    "cc-meta-tracking-setup": "4cacabca9e445459571f377b783f9f156f5151d1",
+    "cc-meta-ads": "ee3958782a944f895b63cb5c505da0d660faf7c8",
+    "meta-ads-dashboard": "86110375426243bf34a005f65875c002c16952a1"
+  },
+  "additional_sources": {
+    "hermes-ad-agent": {
+      "repository": "https://github.com/mrpaidsocial/hermes-ad-agent.git",
+      "commit": "9a705d7ffa5827269d75e23b3f136309fbb3f321",
+      "license": "MIT",
+      "used_for": "Adapted skills/account-audit into .opencode/skills/meta-account-audit; no upstream installer, Hermes memory, direct Graph token path, or rebuild/mirror workflow imported."
+    }
+  }
+}

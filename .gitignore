@@ -1,0 +1,17 @@
+node_modules/
+.agents/
+.memsearch/
+/nul
+.env
+.env.*
+!.env.example
+.opencode/.secrets/
+*.pem
+*.key
+.venv/
+__pycache__/
+logs/*
+!logs/.gitkeep
+reports/meta-account-audit/
+*.sqlite
+*.db

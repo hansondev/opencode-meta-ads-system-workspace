@@ -1,0 +1,89 @@
+{
+  "skills": {
+    "agents-md": {
+      "commit": "62166b669cc8e4accd4ae9faf8b23e00197fc7e3",
+      "computedHash": "e3cd50821a9921b0cd65a805919e883ed5ba59f7f9ad80aade65d751b5dd60e7",
+      "skillPath": "skills/agents-md/SKILL.md",
+      "source": "mblode/agent-skills",
+      "sourceType": "github"
+    },
+    "cli-creator": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "3ae4c38186d63e82560469b401eb2d37375443fb4e698eaf617d182a57b9984a",
+      "skillPath": "skills/.curated/cli-creator/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "ffmpeg-skill": {
+      "commit": "1613a319640d3c7795ead88772e50317bb980723",
+      "computedHash": "26d7ebcfd4980ebc4332030f20a45c5af1a6120900460ed0e67b3cc9ae8450eb",
+      "skillPath": "SKILL.md",
+      "source": "kajisho5/ffmpeg-skill",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+      "computedHash": "049631f8f56e3cab50f24a50e0f05aaa2ba8f0181e68e15b4566dad0e5c03883",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "maintain-agents-md": {
+      "commit": "4d684a323b451265051eee93c96d119e7c2a07e3",
+      "computedHash": "720a90f6baa3e4b1664a43cced360c341a04c133c15e4e4e54c99b2aee0ea432",
+      "skillPath": "skills/maintain-agents-md/SKILL.md",
+      "source": "sentimony/skills",
+      "sourceType": "github"
+    },
+    "pi-agent": {
+      "commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+      "computedHash": "9bd18a62d0e5713d0d25267b4b88e113668b2ed3b2afec54107f50f99c735370",
+      "skillPath": "skills/pi-agent/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "pi-prompting": {
+      "commit": "0a1679d1c9188656b104eddea9ae8d677920f13c",
+      "computedHash": "2bcc19f9a893fb55900f788b7a9a71ece00eb70c19186c30d0137aad1e8343f0",
+      "skillPath": "plugins/pi-plugin-cc/skills/pi-prompting/SKILL.md",
+      "source": "Agents365-ai/365-skills",
+      "sourceType": "github"
+    },
+    "playwright-best-practices": {
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0",
+      "skillPath": "playwright-best-practices/SKILL.md",
+      "source": "currents-dev/playwright-best-practices-skill",
+      "sourceType": "github"
+    },
+    "playwright-cli": {
+      "commit": "e21cc1fbaaff0f57dedc4e1a07f174978f729403",
+      "computedHash": "96f6387ae279535deef88f8cb397c60b5bc4a3902c7f987e1b44920f746cd277",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
+    },
+    "prompt-engineering": {
+      "commit": "fe73fb33a09ee6562eeec7415a3f9a3bcf795177",
+      "computedHash": "edb7a36048eb7934d5581f5fb4a46db28756ff025df895d6861fa66252ffebdf",
+      "skillPath": "plugins/developer-kit-ai/skills/prompt-engineering/SKILL.md",
+      "source": "giuseppe-trisciuoglio/developer-kit",
+      "sourceType": "github"
+    },
+    "skill-creator": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc",
+      "skillPath": "skills/skill-creator/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "watch-video": {
+      "commit": "d1ca17e61d017b2c68570e7b5261546efcda88d2",
+      "computedHash": "74f312bbefcadd9b8c2808282a1423307cef83833d396ec84d8fac04c2546973",
+      "skillPath": "skills/watch-video/SKILL.md",
+      "source": "coreyhaines31/makerskills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

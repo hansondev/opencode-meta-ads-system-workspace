@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "strategy_id": "2026-12-24-example",
+  "strategy_path": "templates/strategy-example.md",
+  "updated_at": "2026-12-24T00:00:00Z",
+  "provider": {
+    "adapter": "manual-fixture",
+    "model": null,
+    "approved": true,
+    "approved_by": "user",
+    "approved_at": "2026-12-24T00:00:00Z"
+  },
+  "assets": [
+    {
+      "name": "EXAMPLE_STAT_V01",
+      "strategy_id": "2026-12-24-example",
+      "concept": "Fixture static creative for validator tests",
+      "format": "static",
+      "dimensions": { "width": 1, "height": 1, "aspect_ratio": "1:1" },
+      "source": {
+        "type": "provided",
+        "adapter": "manual-fixture",
+        "model": null,
+        "prompt": null,
+        "references": []
+      },
+      "file_path": "assets/creatives/2026-12-24-example/example.png",
+      "exists": true,
+      "verified": {
+        "file_checked": true,
+        "bytes": 68,
+        "image_signature_valid": true,
+        "width": 1,
+        "height": 1
+      },
+      "status": "provided",
+      "approval_status": "approved",
+      "approved_by": "user",
+      "approved_at": "2026-12-24T00:00:00Z",
+      "notes": "Fixture asset for validator tests only."
+    }
+  ]
+}

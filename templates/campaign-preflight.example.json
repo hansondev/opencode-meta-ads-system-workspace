@@ -1,0 +1,30 @@
+{
+  "approval": {
+    "approved": true,
+    "approved_by": "user",
+    "approved_at": "2026-12-24T15:00:00Z",
+    "scope": "create-paused",
+    "plan_digest": "059bd4e77916babf23ff85b5301b0f2e6e82b87fe0b42662b85c018bce310a35"
+  },
+  "account": {
+    "ad_account_id": "act_123456789",
+    "currency": "USD",
+    "page_id": "123456789",
+    "pixel_id": "1234567890",
+    "landing_url": "https://example.com/",
+    "timezone": "America/New_York"
+  },
+  "strategy_path": "templates/strategy-example.md",
+  "tracking_config_path": "templates/tracking-config-example.md",
+  "creative_manifest_path": "assets/creatives/2026-12-24-example/manifest.json",
+  "max_daily_budget_minor": 10000,
+  "assets": [
+    {
+      "name": "EXAMPLE_STAT_V01",
+      "path": "assets/creatives/2026-12-24-example/example.png",
+      "exists": true
+    }
+  ],
+  "create_status": "PAUSED",
+  "activate": false
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "meta-ads": {
+        "type": "remote",
+        "url": "https://mcp.facebook.com/ads",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:META_ADS_ACCESS_TOKEN}"
+        }
+      },
+      "meta-ads-library": {
+        "type": "local",
+        "command": ["cmd", "/d", "/c", "npx", "-y", "@thenavidm/facebook-ad-library-mcp-cli@0.6.1"],
+        "environment": {
+          "FBADS_BACKEND": "browser"
+        },
+        "timeout": {
+          "startup": 120000
+        }
+      }
+    }
+  }
+}
