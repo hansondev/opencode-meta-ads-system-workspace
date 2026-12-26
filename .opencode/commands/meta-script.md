@@ -1,0 +1,18 @@
+---
+description: Turn a video ad idea or strategy video creative into a shootable, editable pre-production plan (SCENE) under marketing/scripts/<plan-slug>/production-plan.md.
+---
+
+Use the `scripting-and-storyboarding` skill to script and storyboard: $ARGUMENTS
+
+Work inside this workspace using workspace-relative paths. Read `AGENTS.md`, `docs/IMPLEMENTATION_SPEC.md`, the target strategy under `strategies/<strategy-id>/strategy.md` when one is named or clearly implied, `strategies/<strategy-id>/copy-handoff.md` when present, and the relevant `context/` files (`identity.md`, `audience.md`, `voice.md`, `positioning.md`, `offers.md`, `results.md`, `frameworks.md`).
+
+Gates:
+1. If a strategy path is named, run `node scripts/validate-strategy.mjs <strategy.md>` and stop on errors. Record its `strategy_id`, video creative `name` (for example `VID-UGC` / `VID-AI`), claims, offer, CTA, and landing URL. If no strategy exists or the request is a standalone video idea, use standalone mode with `strategy_id: none` and `creative_name: none`. If a named strategy has only static creatives and no video creative for this request, also stay in standalone mode (`strategy_id: none`, `creative_name: none`) and say so; never attach the plan to a non-video creative or invent a strategy id or creative name.
+2. Treat `UNKNOWN` context fields as gaps: ask the user or omit; never invent facts, proof, numbers, guarantees, or urgency. Approved `copy-handoff.md` wording is the source of truth for hooks and claims when present. Do not alter approved copy.
+3. Write `marketing/scripts/<plan-slug>/production-plan.md` from `templates/production-plan.template.md` with YAML frontmatter and all six sections: Spine (S), Two-Column AV Script (C), Storyboard (E), Shot List & Batch Plan (N), Edit on Paper (E), Handoff & Scope. Use `[VO]`/`[Dialogue]`/`[SFX]`/`[Action]`/`[Music]` tags, write every visual beat (no "me talking" twice in a row), pick the cheapest sufficient storyboard fidelity (or skip with a recorded reason), number shots sequentially, regroup all shots by setup with buffer takes on hooks, label footage `vid<#>-shot<#>` (for example `vid1-shot1`), and complete the table-read/stopwatch, logic, honesty, and cut-on-paper checklist with runtime math at 130-150 wpm plus pause allowance within the target.
+4. Run `node scripts/validate-production-plan.mjs marketing/scripts/<plan-slug>/production-plan.md` and fix every error until it passes.
+5. Dispatch the read-only `meta-script-reviewer` subagent with the plan path, strategy path (or `none`), copy-handoff path (or `none`), context paths, and validator output. Fix every BLOCK finding and re-validate if the plan changes; include its verdict in the report.
+6. Optional AI previz: do not call any image or video provider without an approved adapter and explicit approval of exact prompts and credit/cost; if used, follow `nano-banana-image-ad` gates and keep directional previz under `marketing/scripts/<plan-slug>/previz/`, never in `assets/creatives/<strategy-id>/manifest.json`.
+7. Write scope is `marketing/scripts/<plan-slug>/` only. Do not edit the strategy, context, copy handoff, tracking config, creative manifest, `AGENTS.md`, `opencode.json`, or scripts. No secrets, credentials, signed URLs, or customer personal data in the plan or chat.
+
+Report: plan path, validator result, reviewer verdict, runtime math, shot/setup counts, and human next steps (shoot/generate and judge, edit, then `/meta-creative` manifest + human approval -> `/meta-tracking` -> `/meta-preflight` -> `/meta-create-paused` -> separate `/meta-activate`). Never claim the plan approves an asset or campaign, never publish, and never create or activate campaigns.

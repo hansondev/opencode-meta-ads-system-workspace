@@ -1,6 +1,6 @@
 ---
 name: meta-ad-strategy
-description: Build a grounded Meta ad campaign strategy and YAML handoff for this workspace. Use when the user asks to create a campaign brief, plan the next campaign, or run /meta-strategy after business context, competitor research, funnel teardown, and a practitioner playbook are available. Produces marketing/strategies/<strategy-id>/strategy.md; does not launch or generate assets.
+description: Build a grounded Meta ad campaign strategy and YAML handoff for this workspace. Use when the user asks to create a campaign brief, plan the next campaign, or run /meta-strategy after business context, competitor research, funnel teardown, and a practitioner playbook are available. Produces strategies/<strategy-id>/strategy.md; does not launch or generate assets.
 ---
 
 # Meta Ad Strategy
@@ -9,7 +9,7 @@ Build a complete Meta ad campaign strategy from four inputs and write a reviewab
 
 **This skill writes a strategy document. It does not launch campaigns, call Meta, or generate creative assets.**
 
-Read `AGENTS.md` and `docs/IMPLEMENTATION_SPEC.md` first.
+Read `AGENTS.md` and `docs/IMPLEMENTATION_SPEC.md` first. Resolve the workspace's single Meta account with `node scripts/workspace-account.mjs read` and use it as the strategy's account scope. If missing, stop and point to `templates/pre-setup-prompt.md`; if the request, tracking config, or existing strategy/preflight records another account, stop and require a fresh clone. Never read `.env` directly; only the helper may resolve the non-secret ID from `.env`.
 
 ## The four required inputs
 
@@ -36,7 +36,7 @@ Read `AGENTS.md` and `docs/IMPLEMENTATION_SPEC.md` first.
 ## Iron rules
 
 - **No playbook, no strategy.** Generic LLM strategy without practitioner grounding is what this skill exists to prevent.
-- **No invented facts, IDs, or citations.** Never fabricate Meta interest IDs, pixel IDs, custom conversion IDs, ad account IDs, Page IDs, landing URLs, competitor metrics, or unit economics. If a required ID is not available from the user or account data, stop before writing the final YAML handoff: keep the strategy as a DRAFT, list missing values under `Open Questions for the User`, and obtain the real values. Never put placeholder markers (brackets, `UNKNOWN`, `TO_RESOLVE_AT_LAUNCH`, `YOUR_*`) in the YAML handoff; the validator rejects them until real values are supplied.
+- **No invented facts, IDs, or citations.** Never fabricate Meta interest IDs, pixel IDs, custom conversion IDs, ad account IDs, Page IDs, landing URLs, competitor metrics, or unit economics. Use the workspace's configured `META_ADS_ACCOUNT_ID` as the account ID; never substitute another account. If a required ID is not available from the user, the workspace config, or account data, stop before writing the final YAML handoff: keep the strategy as a DRAFT, list missing values under `Open Questions for the User`, and obtain the real values. Never put placeholder markers (brackets, `UNKNOWN`, `TO_RESOLVE_AT_LAUNCH`, `YOUR_*`) in the YAML handoff; the validator rejects them until real values are supplied.
 - **Longevity is not proof.** Competitor ads that ran a long time are a research signal, not evidence of profitability or conversions. Do not present them as proven performance.
 - **Budgets in BOTH major and minor units, with currency.** Show major units (e.g. `$50`) for human review and integer minor units in the YAML handoff (`daily_budget_minor: 5000`). Minor units are integer subunits of the declared `currency` (USD: cents = major × 100). Do not assume a 100:1 ratio for every currency — confirm the currency's minor-unit exponent before converting. Every amount must be positive and checked against the approved total budget cap.
 - **Targets BEFORE launch.** Global `kill_thresholds` and `scale_thresholds` in the handoff apply explicitly to every campaign and ad set and must contain a metric, numeric threshold, minimum spend before evaluating, and action (scale requires an action). "Use judgment", "good performance", or "monitor" is not a threshold. The validator and preflight copy these thresholds into every normalized campaign plan; never invent or omit them.
@@ -56,7 +56,12 @@ Read `AGENTS.md` and `docs/IMPLEMENTATION_SPEC.md` first.
 | Playbook template | `.opencode/skills/meta-ad-strategy/templates/practitioner-playbook-template.md` |
 | Starter playbook | `.opencode/skills/meta-ad-strategy/templates/starter-playbook.md` |
 | Strategy output template | `.opencode/skills/meta-ad-strategy/templates/strategy-output-template.md` |
-| Strategy output | `marketing/strategies/<strategy-id>/strategy.md` |
+| Strategy output | `strategies/<strategy-id>/strategy.md` |
+| Copy handoff artifact (after `/meta-copy`) | `strategies/<strategy-id>/copy-handoff.md` |
+| Video production plan (optional, after strategy) | `marketing/scripts/<plan-slug>/production-plan.md` |
+| Video pre-production skill | `.opencode/skills/scripting-and-storyboarding/SKILL.md` |
+| Copy skill | `.opencode/skills/human-ad-copy/SKILL.md` |
+| Copy validator | `node scripts/validate-copy.mjs <copy.json\|draft.txt>` |
 | Creative manifest | `assets/creatives/<strategy-id>/manifest.json` |
 | Strategy validator | `node scripts/validate-strategy.mjs <strategy-path>` |
 
@@ -64,7 +69,7 @@ Read `AGENTS.md` and `docs/IMPLEMENTATION_SPEC.md` first.
 
 ### Step 1 — Gather and verify inputs
 
-Check each of the four inputs against the workspace paths above. Read the actual files. For each input, record the exact path (and selected research run / funnel slug) to cite in `Inputs used`. If missing or placeholder-only, apply the input gate rules and stop or ask.
+Check each of the four inputs against the workspace paths above. Read the actual files. For each input, record the exact path (and selected research run / funnel slug) to cite in `Inputs used`. If missing or placeholder-only, apply the input gate rules and stop or ask. Also resolve `META_ADS_ACCOUNT_ID` with the workspace helper and compare it with `tracking/tracking-config.md` when present; stop on a mismatch rather than drafting for another account.
 
 ### Step 2 — Confirm the campaign goal
 
@@ -92,7 +97,7 @@ For each recommendation, ground it in one of the four inputs and name the source
 Produce a short internal check (you may include it in the strategy as a table):
 
 1. **Recommendation ledger:** list each major recommendation (objective, audience, budget, creative angle, threshold) with its exact source. Re-read the cited source and verify it actually supports the claim. Delete unsupported recommendations or tag them `(low confidence - test small)`.
-2. **ID check:** list every ID used in the document (pixel ID, custom conversion ID, ad account, Page, interest IDs). Each must come from the user, `context/`, or actual account data. Interest targeting in the handoff uses names only; interest IDs are resolved at launch by the campaign phase. If a required ID is unknown, do not finalize the handoff: leave the strategy as DRAFT, list the missing value in `Open Questions for the User`, and ask for the real account value before validation. Never guess or leave placeholder tokens in the YAML.
+2. **ID check:** list every ID used in the document (pixel ID, custom conversion ID, ad account, Page, interest IDs). Each must come from the user, the workspace's configured `META_ADS_ACCOUNT_ID`, `context/`, or actual account data. Interest targeting in the handoff uses names only; interest IDs are resolved at launch by the campaign phase. If a required ID is unknown, do not finalize the handoff: leave the strategy as DRAFT, list the missing value in `Open Questions for the User`, and ask for the real account value before validation. Never guess or leave placeholder tokens in the YAML.
 3. **Budget check:** for every campaign, verify `daily_budget_minor` is a positive integer, equals the major amount × the currency's minor-unit factor, currency matches, and campaign days × daily budget stays within the approved cap. Show both major and minor in the prose.
 4. **Threshold check:** global `kill_thresholds` and `scale_thresholds` are complete (metric, numeric threshold, after-spend condition, and action for scale) and apply to every campaign and ad set. No vague language.
 5. **Name check:** campaign, ad set, and creative names follow the convention and are unique across the strategy.
@@ -103,7 +108,7 @@ Produce a short internal check (you may include it in the strategy as a table):
 Default output path:
 
 ```text
-marketing/strategies/<strategy-id>/strategy.md
+strategies/<strategy-id>/strategy.md
 ```
 
 where `<strategy-id>` is `[YYYY-MM-DD]-[campaign-theme-slug]` (e.g. `2026-12-24-example`). Create the directory if it does not exist. Set `strategy_id` in the front matter/header and in the handoff YAML to the same value.
@@ -127,7 +132,7 @@ The document structure (see template for full detail):
 Run the local validator from the workspace root while the strategy is being accepted (assets are still planned at this point, so missing assets warn):
 
 ```bash
-node scripts/validate-strategy.mjs marketing/strategies/<strategy-id>/strategy.md
+node scripts/validate-strategy.mjs strategies/<strategy-id>/strategy.md
 ```
 
 Fix every reported error and re-run until it passes. If the script is unavailable, state that in the summary rather than claiming validation passed. The handoff is not ready while the validator fails. After `/meta-creative` has produced assets and the human has approved the manifest, `/meta-preflight` and `/meta-create-paused` must run the validator with `--strict-assets`.
@@ -144,7 +149,7 @@ Chat output should be under 400 words. Cover:
 - Top 3 risks/assumptions to validate
 - The file path and validator result
 - Open questions requiring a decision
-- Next step: "When ready, run `/meta-creative --strategy <path>` to plan/produce assets, then `/meta-tracking` and `/meta-preflight`. Nothing has been launched."
+- Next step: "When ready, run `/meta-copy --strategy <path>` if the ad copy needs writing, revision, or validation, then `/meta-creative --strategy <path>` to plan/produce assets, then `/meta-tracking` and `/meta-preflight`. Nothing has been launched."
 
 ## Naming convention
 
@@ -234,6 +239,8 @@ Handoff rules:
 - If interest IDs are needed, the strategy lists interest names and notes that IDs are resolved at launch; never invent interest IDs.
 - Every required account value (pixel, custom conversion, attribution window) must be known and consistent. If any value is missing, keep the strategy as DRAFT with no validated handoff and ask the user; the validator rejects placeholders and UNKNOWN tokens.
 - `asset_path` must stay inside `assets/creatives/<strategy_id>/`. A new strategy may be validated without `--strict-assets` while assets are still only planned; `/meta-preflight` later requires approved manifest assets and strict validation.
+- Optional `copy_pool`: after `/meta-copy` obtains explicit copy approval, each paired creative may carry `copy_pool` with exactly 5 `bodies`, 5 `titles`, and 3 `descriptions`. The scalar `primary_text`, `headline`, and `description` must equal the first item of the matching array so single-variant fallbacks stay consistent. Creative copy and `copy_pool` items must not contain em dashes (U+2014). Downstream, `meta-campaigns` builds one flexible ad unit per media asset with the full pool rather than five separate ads.
+- Copy edits after strategy approval: re-run `node scripts/validate-strategy.mjs <strategy.md>`. If a preflight approval already exists, its `plan_digest` no longer matches and `/meta-preflight` must be re-run and re-approved.
 
 ## When to use vs not use this skill
 
@@ -246,7 +253,7 @@ Handoff rules:
 **Do not use it for:**
 - Launching campaigns — that is `/meta-preflight` / the `meta-campaigns` skill
 - Quick tests without a documented strategy — the system still requires an approved strategy handoff before spends
-- Generating images/videos — that is `/meta-creative`
+- Generating images/videos — that is `/meta-creative`; scripting/storyboarding a strategy video creative or video idea is `/meta-script` (`scripting-and-storyboarding`)
 - Tracking setup — that is `/meta-tracking`
 
 ## Quick reference
@@ -259,7 +266,9 @@ Handoff rules:
 | Missing competitor research | Stop. Point to `/meta-research`, or ask for an existing research path. |
 | Missing funnel teardown | Point to `/meta-funnel`, or record an explicit user-confirmed skip and tag dependent recommendations low confidence. |
 | Updating an old strategy | Read previous `strategy.md`. Build v2. Note what changed and why. |
-| Handoff | Run validator, then `/meta-creative --strategy <path>`, `/meta-tracking`, `/meta-preflight`. |
+| Copy not final | Run `/meta-copy --strategy <path>` (human-ad-copy); sync approved 5/5/3 pool into strategy creative fields and optional `copy_pool`; re-run strategy validator. |
+| Video creative needs a script/storyboard | Run `/meta-script` (`scripting-and-storyboarding`); it writes a validated SCENE plan under `marketing/scripts/<plan-slug>/`, reviewed by `meta-script-reviewer`. The final video still goes through `/meta-creative` manifest + human approval. |
+| Handoff | Run validator, then `/meta-copy` if copy is not final, then `/meta-creative --strategy <path>` (and `/meta-script` for video pre-production), `/meta-tracking`, `/meta-preflight`. |
 
 ## Common gotchas
 

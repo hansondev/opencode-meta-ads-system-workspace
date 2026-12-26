@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { parseCopyHandoffMarkdown } from './validate-copy.mjs';
 
 const HANDOFF_HEADING = /^#\s*READY FOR \/meta-ads HANDOFF\s*$/im;
 const REQUIRED_UTMS = ['source', 'campaign', 'content'];
@@ -20,8 +21,16 @@ const SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{16,}\b/,
   /\bAIza[0-9A-Za-z_-]{20,}\b/,
   /\bapify_api_[A-Za-z0-9]{10,}\b/,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bya29\.[A-Za-z0-9._-]{10,}\b/,
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/,
   /Authorization\s*:\s*Bearer\s+[A-Za-z0-9._-]{10,}/i,
   /access_token\s*[:=]\s*["']?[A-Za-z0-9._-]{10,}/i,
+  /[?&](?:X-Amz-(?:Signature|Credential|Security-Token)|X-Goog-(?:Signature|Credential)|Signature|sig)=[A-Za-z0-9%._~-]{8,}/i,
+  /\bapi[_-]?key\s*[:=]\s*["']?[A-Za-z0-9._~-]{8,}/i,
+  /\b(?:token|secret|password|passwd)\s*[:=]\s*["']?[A-Za-z0-9._~-]{8,}/i,
 ];
 
 export function containsSecret(text) {
@@ -40,7 +49,9 @@ const isIdValue = (v) =>
 const STRATEGY_KEYS = new Set(['strategy_id', 'currency', 'campaigns', 'kill_thresholds', 'scale_thresholds', 'tracking']);
 const CAMPAIGN_KEYS = new Set(['name', 'objective', 'daily_budget_minor', 'duration_days', 'optimization_goal', 'promoted_object', 'ad_sets']);
 const AD_SET_KEYS = new Set(['name', 'targeting', 'creatives']);
-const CREATIVE_KEYS = new Set(['name', 'format', 'asset_path', 'primary_text', 'headline', 'description', 'cta', 'link_url']);
+const CREATIVE_KEYS = new Set(['name', 'format', 'asset_path', 'primary_text', 'headline', 'description', 'copy_pool', 'cta', 'link_url']);
+const COPY_POOL_KEYS = new Set(['bodies', 'titles', 'descriptions']);
+const COPY_POOL_COUNTS = { bodies: 5, titles: 5, descriptions: 3 };
 const PROMOTED_KEYS = new Set(['custom_conversion_id']);
 const TRACKING_KEYS = new Set(['pixel_id', 'custom_conversion_id', 'attribution_window', 'required_utms']);
 
@@ -209,6 +220,7 @@ export function validateStrategyMarkdown(text, opts = {}) {
   const campaignNames = new Set();
   const adSetNames = new Set();
   const creativeNames = new Set();
+  const copyPoolCreatives = [];
   const assetChecks = [];
   const creativeUrls = [];
   const trackingCid = isObject(data.tracking) && isIdValue(data.tracking.custom_conversion_id)
@@ -313,6 +325,48 @@ export function validateStrategyMarkdown(text, opts = {}) {
             errors.push(`${crPath}.headline must be a non-empty string`);
           }
           if (!isNonEmptyString(creative.cta)) errors.push(`${crPath}.cta must be a non-empty string`);
+          for (const field of ['primary_text', 'headline', 'description']) {
+            if (typeof creative[field] === 'string' && creative[field].includes('\u2014')) {
+              errors.push(`${crPath}.${field} must not contain an em dash (U+2014)`);
+            }
+          }
+          if (creative.copy_pool !== undefined) {
+            const cpPath = `${crPath}.copy_pool`;
+            const cp = creative.copy_pool;
+            if (!isObject(cp)) {
+              errors.push(`${cpPath} must be an object`);
+            } else {
+              copyPoolCreatives.push({ at: crPath, copyPool: cp });
+              checkUnknownKeys(cp, COPY_POOL_KEYS, cpPath, errors);
+              for (const [key, expected] of Object.entries(COPY_POOL_COUNTS)) {
+                const arr = cp[key];
+                if (!Array.isArray(arr)) {
+                  errors.push(`${cpPath}.${key} must be an array`);
+                  continue;
+                }
+                if (arr.length !== expected) {
+                  errors.push(`${cpPath}.${key} must contain exactly ${expected} variants (got ${arr.length})`);
+                }
+                arr.forEach((item, i) => {
+                  if (!isNonEmptyString(item)) {
+                    errors.push(`${cpPath}.${key}[${i}] must be a non-empty string`);
+                  } else if (item.includes('\u2014')) {
+                    errors.push(`${cpPath}.${key}[${i}] must not contain an em dash (U+2014)`);
+                  }
+                });
+              }
+              const first = (key) => (Array.isArray(cp[key]) && isNonEmptyString(cp[key][0]) ? cp[key][0] : null);
+              if (first('bodies') !== null && creative.primary_text !== first('bodies')) {
+                errors.push(`${cpPath}.bodies[0] must match creative.primary_text`);
+              }
+              if (first('titles') !== null && creative.headline !== first('titles')) {
+                errors.push(`${cpPath}.titles[0] must match creative.headline`);
+              }
+              if (first('descriptions') !== null && creative.description !== first('descriptions')) {
+                errors.push(`${cpPath}.descriptions[0] must match creative.description`);
+              }
+            }
+          }
           if (!isHttpUrl(creative.link_url)) {
             errors.push(`${crPath}.link_url must be a valid http(s) URL`);
           } else {
@@ -321,6 +375,27 @@ export function validateStrategyMarkdown(text, opts = {}) {
         });
       });
     });
+  }
+
+  if (copyPoolCreatives.length > 0) {
+    if (typeof opts.copyHandoffText !== 'string' || !opts.copyHandoffText.trim()) {
+      errors.push('creative copy_pool requires an approved copy-handoff.md artifact in the strategy directory');
+    } else {
+      const parsed = parseCopyHandoffMarkdown(opts.copyHandoffText);
+      if (!parsed.ok) {
+        for (const e of parsed.errors) errors.push(`copy-handoff.md: ${e}`);
+      } else {
+        for (const { at, copyPool } of copyPoolCreatives) {
+          for (const key of ['bodies', 'titles', 'descriptions']) {
+            if (JSON.stringify(copyPool[key]) !== JSON.stringify(parsed.data[key])) {
+              errors.push(`${at}.copy_pool.${key} does not match the approved copy-handoff.md block`);
+            }
+          }
+        }
+      }
+    }
+  } else if (typeof opts.copyHandoffText === 'string' && opts.copyHandoffText.trim()) {
+    errors.push('copy-handoff.md exists but no strategy creative carries a matching copy_pool');
   }
 
   validateThresholds(data.kill_thresholds, 'kill_thresholds', errors);
@@ -415,7 +490,11 @@ function main(argv) {
     return 1;
   }
   const text = fs.readFileSync(abs, 'utf8');
-  const result = validateStrategyMarkdown(text, { root, strictAssets });
+  const copyHandoffPath = path.join(path.dirname(abs), 'copy-handoff.md');
+  const copyHandoffText = fs.existsSync(copyHandoffPath)
+    ? fs.readFileSync(copyHandoffPath, 'utf8')
+    : null;
+  const result = validateStrategyMarkdown(text, { root, strictAssets, copyHandoffText });
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {

@@ -9,6 +9,7 @@ import {
   validatePreflight,
   computePreflightDigest,
 } from '../scripts/validate-campaign-preflight.mjs';
+import { copyHash } from '../scripts/validate-copy.mjs';
 
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const examplePath = path.join(workspaceRoot, 'templates', 'campaign-preflight.example.json');
@@ -371,4 +372,133 @@ test('credential-like secret in tracking config is rejected without echoing it',
   assert.equal(res.ok, false);
   assert.ok(res.errors.some((e) => /secret material \(redacted\)/.test(e)));
   assert.ok(!JSON.stringify(res).includes(secret));
+});
+
+test('approved 5/5/3 copy_pool flows through preflight and copy edits invalidate plan_digest', () => {
+  const dir = makeTempWorkspace();
+  const strategyFile = path.join(dir, 'templates', 'strategy-example.md');
+  const strategyText = fs.readFileSync(strategyFile, 'utf8');
+  const block = /```yaml\r?\n([\s\S]*?)```/.exec(strategyText);
+  assert.ok(block);
+  const strategy = parse(block[1]);
+  const creative = strategy.campaigns[0].ad_sets[0].creatives[0];
+  const copyPool = {
+    bodies: [
+      'Body one states the offer with a source.',
+      'Body two opens from the operator story.',
+      'Body three answers the main objection.',
+      'Body four compares before and after steps.',
+      'Body five qualifies the reader with an if.',
+    ],
+    titles: ['Headline one', 'Headline two', 'Headline three', 'Headline four', 'Headline five'],
+    descriptions: ['Description one', 'Description two', 'Description three'],
+  };
+  creative.primary_text = copyPool.bodies[0];
+  creative.headline = copyPool.titles[0];
+  creative.description = copyPool.descriptions[0];
+  creative.copy_pool = copyPool;
+  fs.writeFileSync(strategyFile, strategyText.replace(block[0], `\`\`\`yaml\n${stringify(strategy)}\`\`\`\n`));
+  const handoffFile = path.join(dir, 'templates', 'copy-handoff.md');
+  const handoffText = [
+    '## Ad copy handoff',
+    '',
+    `**Content hash (sha256):** ${copyHash(copyPool)}`,
+    '',
+    '### Primary texts',
+    ...copyPool.bodies.map((text, i) => `${i + 1}. ${text}`),
+    '',
+    '### Headlines',
+    ...copyPool.titles.map((text, i) => `${i + 1}. ${text}`),
+    '',
+    '### Descriptions',
+    ...copyPool.descriptions.map((text, i) => `${i + 1}. ${text}`),
+    '',
+    '### Approval',
+    'Approved as shown: yes, approved as shown',
+    '',
+  ].join('\n');
+  fs.writeFileSync(handoffFile, handoffText);
+
+  const obj = refreshDigest(example(), dir);
+  let res = validatePreflight(obj, { root: dir });
+  assert.equal(res.ok, true, res.errors.join('; '));
+
+  const originalBody = copyPool.bodies[0];
+  creative.copy_pool.bodies[0] = 'Body one changed after the preflight approval.';
+  creative.primary_text = creative.copy_pool.bodies[0];
+  fs.writeFileSync(strategyFile, strategyText.replace(block[0], `\`\`\`yaml\n${stringify(strategy)}\`\`\`\n`));
+  res = validatePreflight(obj, { root: dir });
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /plan_digest does not match/.test(e)));
+
+  // Restore the matching strategy, refresh the digest, then edit only the handoff artifact.
+  creative.copy_pool.bodies[0] = originalBody;
+  creative.primary_text = originalBody;
+  fs.writeFileSync(strategyFile, strategyText.replace(block[0], `\`\`\`yaml\n${stringify(strategy)}\`\`\`\n`));
+  const fresh = refreshDigest(example(), dir);
+  res = validatePreflight(fresh, { root: dir });
+  assert.equal(res.ok, true, res.errors.join('; '));
+  fs.appendFileSync(handoffFile, '\nEdited after approval.\n');
+  res = validatePreflight(fresh, { root: dir });
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /plan_digest does not match/.test(e)));
+});
+
+test('destination plan validates existing, mirror, and new modes and is bound into plan_digest', () => {
+  const existing = example();
+  existing.destination = {
+    mode: 'existing',
+    reference: { campaign_id: '120000000000000001', adset_id: '120000000000000002' },
+  };
+  refreshDigest(existing);
+  let res = validatePreflight(existing, { root: workspaceRoot });
+  assert.equal(res.ok, true, res.errors.join('; '));
+
+  const mirror = example();
+  mirror.destination = {
+    mode: 'mirror',
+    reference: {
+      campaign_id: '120000000000000001',
+      adset_id: '120000000000000002',
+      ad_id: '120000000000000003',
+      creative_id: '120000000000000004',
+    },
+    mirrored_fields: {
+      attribution_spec: [{ event_type: 'CLICK_THROUGH', window_days: 7 }],
+      url_tags: 'utm_source=meta',
+      degrees_of_freedom_spec: { creative_features_spec: { image_touchups: { enroll_status: 'OPT_OUT' } } },
+    },
+  };
+  refreshDigest(mirror);
+  res = validatePreflight(mirror, { root: workspaceRoot });
+  assert.equal(res.ok, true, res.errors.join('; '));
+
+  const changed = JSON.parse(JSON.stringify(mirror));
+  changed.destination.reference.campaign_id = '120000000000000099';
+  res = validatePreflight(changed, { root: workspaceRoot });
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /plan_digest does not match/.test(e)));
+});
+
+test('invalid destination plans fail closed', () => {
+  const cases = [
+    (o) => { o.destination = { mode: 'weird' }; },
+    (o) => { o.destination = { mode: 'existing', reference: { campaign_id: '123' } }; },
+    (o) => { o.destination = { mode: 'mirror', reference: { campaign_id: '1', adset_id: '2' } }; },
+    (o) => { o.destination = { mode: 'existing', reference: { campaign_id: '1', adset_id: '2' }, mirrored_fields: { url_tags: 'x' } }; },
+    (o) => { o.destination = { mode: 'mirror', reference: { campaign_id: '1', adset_id: '2', ad_id: '3' }, mirrored_fields: { status: 'ACTIVE' } }; },
+    (o) => { o.destination = { mode: 'mirror', reference: { campaign_id: '1', adset_id: '2', ad_id: '3' }, mirrored_fields: { daily_budget: 5000 } }; },
+    (o) => { o.destination = { mode: 'new', reference: { campaign_id: '1' } }; },
+    (o) => { o.destination = { mode: 'new', url_tags: 'x' }; },
+    (o) => { o.destination = { mode: 'new', mirrored_fields: { url_tags: 'x' } }; },
+    (o) => { o.destination = { reference: {} }; },
+  ];
+  for (const mutate of cases) {
+    const obj = example();
+    mutate(obj);
+    refreshDigest(obj);
+    const res = validatePreflight(obj, { root: workspaceRoot });
+    assert.equal(res.ok, false, `expected destination validation failure for ${JSON.stringify(obj.destination)}`);
+    assert.ok(res.errors.some((e) => /destination/.test(e)), res.errors.join('; '));
+  }
 });

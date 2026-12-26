@@ -10,10 +10,15 @@ export const EXPECTED_SKILLS = [
   'meta-competitor-discovery',
   'meta-funnel-spy',
   'meta-ad-strategy',
+  'human-ad-copy',
+  'scripting-and-storyboarding',
+  'nano-banana-image-ad',
+  'chatgpt-image-ad',
   'meta-ad-creative',
   'meta-tracking-setup',
   'meta-campaigns',
   'meta-report',
+  'meta-performance-loop',
   'meta-account-audit',
   'meta-system',
 ];
@@ -23,21 +28,29 @@ export const EXPECTED_COMMANDS = [
   'meta-research',
   'meta-funnel',
   'meta-strategy',
+  'meta-copy',
+  'meta-script',
   'meta-creative',
   'meta-tracking',
   'meta-preflight',
   'meta-report',
+  'meta-performance',
   'meta-audit',
   'meta-system',
   'meta-ads',
   'meta-create-paused',
   'meta-activate',
+  'meta-retire',
 ];
 
 export const EXPECTED_AGENTS = [
   'meta-researcher',
   'meta-evidence-reviewer',
   'meta-strategy-reviewer',
+  'meta-copy-reviewer',
+  'meta-script-reviewer',
+  'meta-creative-reviewer',
+  'meta-performance-reviewer',
   'meta-reviewer',
 ];
 
@@ -46,6 +59,10 @@ const REQUIRED_DENY_BY_AGENT = {
   'meta-researcher': BASE_REQUIRED_DENIES,
   'meta-evidence-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
   'meta-strategy-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
+  'meta-copy-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
+  'meta-script-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
+  'meta-creative-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
+  'meta-performance-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
   'meta-reviewer': [...BASE_REQUIRED_DENIES, 'webfetch', 'websearch'],
 };
 const REQUIRED_SECRET_READ_DENIES = ['*.env', '*.env.*', '*credentials*', '*.pem', '*.key'];

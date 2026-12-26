@@ -12,6 +12,8 @@ node_modules/
 __pycache__/
 logs/*
 !logs/.gitkeep
+ad-runs/
 reports/meta-account-audit/
+reports/meta-performance/
 *.sqlite
 *.db

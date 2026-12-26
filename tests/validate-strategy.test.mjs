@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import { validateStrategyMarkdown } from '../scripts/validate-strategy.mjs';
+import { copyHash } from '../scripts/validate-copy.mjs';
 
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const templatePath = path.join(workspaceRoot, 'templates', 'strategy-example.md');
@@ -312,4 +313,135 @@ test('strategy containing credential-like material is rejected without echoing i
   assert.equal(res.ok, false);
   assert.ok(res.errors.some((e) => /secret material \(redacted\)/.test(e)));
   assert.ok(!JSON.stringify(res).includes(secret));
+});
+
+function copyPoolSet() {
+  const bodies = [
+    'Body one with a receipt.',
+    'Body two from a different angle.',
+    'Body three answers an objection.',
+    'Body four compares the old process.',
+    'Body five gives a clear qualifier.',
+  ];
+  const titles = ['Headline one', 'Headline two', 'Headline three', 'Headline four', 'Headline five'];
+  const descriptions = ['Description one', 'Description two', 'Description three'];
+  const s = baseStrategy();
+  const creative = s.campaigns[0].ad_sets[0].creatives[0];
+  creative.primary_text = bodies[0];
+  creative.headline = titles[0];
+  creative.description = descriptions[0];
+  creative.copy_pool = { bodies, titles, descriptions };
+  return s;
+}
+
+function handoffBlock(pool, { approved = 'yes, approved as shown', hash } = {}) {
+  const contentHash = hash ?? copyHash(pool);
+  return [
+    '# Ad Copy Handoff',
+    '',
+    '## Ad copy handoff',
+    '',
+    `**Content hash (sha256):** ${contentHash}`,
+    '',
+    '### Primary texts',
+    ...pool.bodies.map((text, i) => `${i + 1}. ${text}`),
+    '',
+    '### Headlines',
+    ...pool.titles.map((text, i) => `${i + 1}. ${text}`),
+    '',
+    '### Descriptions',
+    ...pool.descriptions.map((text, i) => `${i + 1}. ${text}`),
+    '',
+    '### Validation',
+    'Validator: PASS',
+    '',
+    '### Approval',
+    `Approved as shown: ${approved}`,
+    '',
+  ].join('\n');
+}
+
+function poolForStrategy(s) {
+  return structuredClone(s.campaigns[0].ad_sets[0].creatives[0].copy_pool);
+}
+
+test('optional copy_pool with 5/5/3 variants passes validation with matching approved handoff', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'strategy-pool-'));
+  fs.mkdirSync(path.join(dir, 'assets', 'creatives', '2026-12-24-test'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'assets', 'creatives', '2026-12-24-test', 'example.png'), Buffer.from('x'));
+  const s = copyPoolSet();
+  const res = validateObj(s, {
+    root: dir,
+    strictAssets: true,
+    copyHandoffText: handoffBlock(poolForStrategy(s)),
+  });
+  assert.equal(res.ok, true, res.errors.join('; '));
+});
+
+test('copy_pool requires approved handoff and binding matches strategy copy', () => {
+  const s = copyPoolSet();
+  const pool = poolForStrategy(s);
+  let res = validateObj(s);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /requires an approved copy-handoff\.md artifact/.test(e)));
+
+  const pending = validateObj(s, { copyHandoffText: handoffBlock(pool, { approved: 'pending' }) });
+  assert.equal(pending.ok, false);
+  assert.ok(pending.errors.some((e) => /copy-handoff\.md: copy-handoff\.md approval must start with "yes"/.test(e)));
+
+  const badHash = validateObj(s, {
+    copyHandoffText: handoffBlock(pool, { hash: 'sha256:' + '0'.repeat(64) }),
+  });
+  assert.equal(badHash.ok, false);
+  assert.ok(badHash.errors.some((e) => /does not match recomputed copy hash/.test(e)));
+
+  const tampered = structuredClone(s);
+  tampered.campaigns[0].ad_sets[0].creatives[0].copy_pool.titles[1] = 'Changed after approval';
+  const mismatch = validateObj(tampered, { copyHandoffText: handoffBlock(pool) });
+  assert.equal(mismatch.ok, false);
+  assert.ok(mismatch.errors.some((e) => /copy_pool\.titles does not match the approved copy-handoff\.md block/.test(e)));
+
+  const orphanHandoff = validateObj(baseStrategy(), { copyHandoffText: handoffBlock(pool) });
+  assert.equal(orphanHandoff.ok, false);
+  assert.ok(orphanHandoff.errors.some((e) => /copy-handoff\.md exists but no strategy creative carries a matching copy_pool/.test(e)));
+});
+
+test('copy_pool rejects wrong counts, unknown keys, and scalar fallback mismatch', () => {
+  const badCount = copyPoolSet();
+  badCount.campaigns[0].ad_sets[0].creatives[0].copy_pool.bodies.pop();
+  let res = validateObj(badCount);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /copy_pool\.bodies must contain exactly 5 variants/.test(e)));
+
+  const badKey = copyPoolSet();
+  badKey.campaigns[0].ad_sets[0].creatives[0].copy_pool.extra = ['nope'];
+  res = validateObj(badKey);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /copy_pool\.extra is not an allowed field/.test(e)));
+
+  const mismatch = copyPoolSet();
+  mismatch.campaigns[0].ad_sets[0].creatives[0].headline = 'Different headline';
+  res = validateObj(mismatch);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /copy_pool\.titles\[0\] must match creative\.headline/.test(e)));
+
+  const missingDescription = copyPoolSet();
+  delete missingDescription.campaigns[0].ad_sets[0].creatives[0].description;
+  res = validateObj(missingDescription);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /copy_pool\.descriptions\[0\] must match creative\.description/.test(e)));
+});
+
+test('em dashes in creative copy or copy_pool fail validation', () => {
+  const scalar = baseStrategy();
+  scalar.campaigns[0].ad_sets[0].creatives[0].primary_text = 'Copy with an em dash \u2014 here.';
+  let res = validateObj(scalar);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /primary_text must not contain an em dash/.test(e)));
+
+  const pool = copyPoolSet();
+  pool.campaigns[0].ad_sets[0].creatives[0].copy_pool.bodies[2] = 'Pool item with an em dash \u2014 here.';
+  res = validateObj(pool);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /copy_pool\.bodies\[2\] must not contain an em dash/.test(e)));
 });

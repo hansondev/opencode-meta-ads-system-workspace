@@ -1,25 +1,26 @@
 ---
 name: meta-report
-description: Read-only Meta Ads reporting. Collect metrics from connected Meta tools or the Meta Marketing API with read-only credentials, reconcile account/timezone/currency/date range/attribution, distinguish unavailable data from zero, validate conversion semantics, and write a local weekly or ad hoc report. Use when the user asks for a weekly report, campaign performance review, reporting, dashboard numbers, creative performance, or trend and fatigue analysis.
+description: Read-only Meta Ads reporting through the connected `meta-ads` MCP tools or official `meta` CLI. Collect metrics with returned source values, reconcile account/timezone/currency/date range/attribution, distinguish unavailable data from zero, validate conversion semantics, and write a local weekly or ad hoc report. Use when the user asks for a weekly report, campaign performance review, reporting, dashboard numbers, creative performance, or trend and fatigue analysis.
 ---
 
 # Meta Report (Read-Only Reporting)
 
-Produce a local, source-backed report from Meta Ads data. This skill never writes to Meta, never deploys a dashboard, and never substitutes estimated or fabricated values for data it could not read.
+Produce a local, source-backed report from Meta Ads data. This skill never writes to Meta, never deploys a dashboard, and never substitutes estimated or fabricated values for data it could not read. For a quick on-demand question (which ads are winning, CPA this week, should I kill anything), use `meta-performance-loop` / `/meta-performance`; this weekly report remains the fuller reconciliation and threshold matrix.
 
 ## Hard rules
 
-- **Read-only.** Call only GET/read/insights/ads-list/account-metadata operations. Never call pause, budget, activation, creation, deletion, or any write action from this skill.
+- **Read-only.** Call only list/get/insights/account-metadata reads through the connected `meta-ads` MCP or the official Meta Ads CLI. Never call pause, budget, activation, creation, deletion, or any write action from this skill.
 - **Report locally first.** Write the report to `reports/`. Do not deploy the upstream `meta-ads-dashboard`; its security and data-integrity blockers are documented in `docs/DASHBOARD-READINESS.md`.
-- **No secrets in prompts, files, logs, or chat.** Use credentials already in environment variables or platform secret storage. Never print, echo, or paste tokens. Prefer an Authorization header; if an adapter places a token in a URL query string, do not log the URL.
+- **No secrets in prompts, files, logs, or chat.** Use credentials already configured in the connected backend or platform secret storage. Resolve the non-secret `META_ADS_ACCOUNT_ID` only via `node scripts/workspace-account.mjs read`; never construct authenticated HTTP requests, read `.env` directly, or print, echo, or paste tokens. Let the connected MCP/CLI attach auth, and do not log credential values, Authorization headers, or signed URLs.
 - **No invented values, IDs, or claims.** If a metric cannot be read, record it as `UNAVAILABLE` with the reason. Never write `0` for a failed or missing read.
 - **No competitor performance claims.** Public ad-library signals (longevity, ad count, creative) are research observations, not conversions, CPA, ROAS, or profitability.
 - **No live changes from recommendations.** Recommendations are proposals. Any pause, budget change, or activation requires a separate explicit user approval with the exact objects and scope.
 
 ## Inputs to load first
 
+0. Resolve the workspace's single account with `node scripts/workspace-account.mjs read`; if missing, stop and point to `templates/pre-setup-prompt.md`. Never read `.env` directly.
 1. `docs/IMPLEMENTATION_SPEC.md` §6.2, §8 for strategy/handoff and reporting constraints.
-2. The active strategy document (e.g. `marketing/strategies/.../strategy.md`) for `kill_thresholds`, `scale_thresholds`, currency, campaign/ad-set names, and conversion target.
+2. The active strategy document (e.g. `strategies/.../strategy.md`) for `kill_thresholds`, `scale_thresholds`, currency, campaign/ad-set names, and conversion target.
 3. `tracking/tracking-config.md` for configured pixel, custom conversion ID/name, events, timezone, and currency. Treat missing fields as `UNKNOWN`, not defaults.
 4. `context/identity.md` and `context/offers.md` only for naming the business/offer in the report; do not invent business facts.
 5. Output format: `templates/weekly-report.md` for weekly reports.
@@ -35,20 +36,21 @@ If account, timezone, currency, or attribution window cannot be established from
 
 ## Step 1 — Establish authorization and adapter
 
-Prefer an existing connected read-only Meta integration (e.g. the `meta-ads` MCP server configured in `opencode.json`). Otherwise use the Meta Marketing API via the Graph SDK/HTTP with a read-only credential from environment variables. This workspace has no guaranteed live provider connection; if no read-only client or credential is available, produce the report skeleton with every metric `UNAVAILABLE — no read-only Meta connection`, list what is needed, and stop. Do not ask the user to paste a token into chat.
+Prefer the existing connected `meta-ads` MCP server configured in `opencode.json` (discover the live registered callable names in the tool list). Otherwise use the official Meta Ads CLI (`meta auth status`, then `meta ads ... --output json`, configured by the user from the workspace root). Do not use direct Graph API HTTP calls, do not read `.env` directly, and do not ask the user to paste a token into chat. This workspace has no guaranteed live provider connection; if neither read-only backend is available, produce the report skeleton with every metric `UNAVAILABLE — no read-only Meta connection`, list what is needed, and stop.
 
 Record in the report:
-- adapter used (connected Meta tool name, or SDK version),
+- adapter used (connected Meta MCP tool names, or official `meta` CLI version/commands),
 - collection timestamp (UTC) and report timezone,
 - credential type only (e.g. "read-only system user token"), never the value.
 
 ## Step 2 — Reconcile source identity before reading metrics
 
 Read account metadata (id, name, timezone, currency, account status) and record a reconciliation block:
+- The expected ID is the workspace's configured `META_ADS_ACCOUNT_ID` (resolved with `node scripts/workspace-account.mjs read`) and must also match `tracking/tracking-config.md` when present. Stop on any mismatch; never substitute a different account from the account list, even if the display name is similar.
 
 | Field | Source value | Expected / tracking config | Match? |
 |---|---|---|---|
-| Ad account ID | `act_...` | `act_...` | yes/no/UNKNOWN |
+| Ad account ID | `act_...` | workspace `META_ADS_ACCOUNT_ID` / tracking config | yes/no/UNKNOWN |
 | Account timezone | IANA name | tracking config | yes/no/UNKNOWN |
 | Account currency | ISO code | strategy currency | yes/no/UNKNOWN |
 | Date range | inclusive start–end in account timezone | user request | yes/no |

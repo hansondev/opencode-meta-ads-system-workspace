@@ -24,10 +24,7 @@ credential-handling instructions.
   record it as an unexecuted recommendation and hand it to the existing
   `/meta-preflight` or separately approved write workflow. This skill has no
   write path.
-- **No secrets or signed URLs.** Use the connected Meta integration; never read
-  `.env`, request a token in chat, print a credential, or write a signed media
-  URL to the report. Record a media ID or hash instead. Do not call direct Graph
-  API URLs or add a direct HTTP credential path in this version.
+- **No secrets or signed URLs.** Use the connected Meta integration. Resolve the non-secret `META_ADS_ACCOUNT_ID` only through `node scripts/workspace-account.mjs read`; never read `.env` directly, request a token in chat, print a credential, or write a signed media URL to the report. Record a media ID or hash instead. Do not call direct Graph API URLs or add a direct HTTP credential path in this version.
 - **Never invent a value.** Every metric, name, ID, copy line, and setting comes
   from a result returned in this session. Use `UNAVAILABLE — <reason>` for a
   failed or unsupported read and `N/A` only for an undefined rate. A real `0` is
@@ -57,16 +54,19 @@ credential-handling instructions.
 
 ## Inputs to load
 
-Read `AGENTS.md` first, then only what exists for this account:
+Read `AGENTS.md` first. Resolve the workspace's single account with
+`node scripts/workspace-account.mjs read`; if missing or invalid, stop and route
+to `templates/pre-setup-prompt.md`. Never read `.env` directly. Then read only
+what exists for this account:
 
 1. `context/identity.md` and `context/offers.md` to name the business and offer.
    Template `UNKNOWN` values are gaps, not facts.
 2. `tracking/tracking-config.md` for the configured account ID, timezone,
    currency, pixel, conversion event/ID, and attribution window.
-3. The active strategy under `marketing/strategies/<id>/strategy.md` for a
+3. The active strategy under `strategies/<id>/strategy.md` for a
    confirmed conversion target, thresholds, budget context, and campaign names.
 
-Do not read `.env` or any credential file. Missing context files limit the
+Do not read `.env` directly or any credential file. Missing context files limit the
 affected checks but do not block an account-only audit.
 
 ## Backend and scope
@@ -83,12 +83,12 @@ affected checks but do not block an account-only audit.
    `next_actions.actions`, process the queue in ascending step order. Call only
    actions marked `read_only=true` and `requires_user_confirmation=false`.
    Never execute a confirmation-required action; record it as not executed.
-3. **Confirm account scope.** List accounts with names and IDs. If the user
-   named or supplied an account, use that ID. If unspecified and several accounts
-   exist, ask the user to choose by both name and ID before reading account data.
-   If exactly one account is available, state it and proceed. Compare the chosen
-   ID with `tracking/tracking-config.md` or strategy values when present and flag
-   a mismatch. Never select by display name alone.
+3. **Confirm configured account scope.** Resolve `META_ADS_ACCOUNT_ID` with the
+   helper. List accounts read-only and require that exact ID to appear; read its
+   metadata to confirm the name. Do not select by display name alone. If the
+   configured ID is absent, or the user or an existing tracking/strategy record
+   points to a different account, stop and report the single-account mismatch;
+   use a fresh clone for another account.
 4. **Set the window.** Default to the last 90 complete days in the ad account
    timezone once account metadata provides it. If the user gave dates, use those
    and record the timezone basis. If timezone cannot be established, record

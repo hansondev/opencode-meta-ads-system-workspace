@@ -4,7 +4,7 @@
     "approved_by": "user",
     "approved_at": "2026-12-24T15:00:00Z",
     "scope": "create-paused",
-    "plan_digest": "059bd4e77916babf23ff85b5301b0f2e6e82b87fe0b42662b85c018bce310a35"
+    "plan_digest": "0577396bb849be732cf0d4bdf7fe07ae5c43a0331b05845ba667c8c639ad88de"
   },
   "account": {
     "ad_account_id": "act_123456789",
@@ -13,6 +13,9 @@
     "pixel_id": "1234567890",
     "landing_url": "https://example.com/",
     "timezone": "America/New_York"
+  },
+  "destination": {
+    "mode": "new"
   },
   "strategy_path": "templates/strategy-example.md",
   "tracking_config_path": "templates/tracking-config-example.md",

@@ -110,6 +110,56 @@ test('missing account audit skill and command fail', () => {
   assert.ok(res.errors.some((e) => /Missing expected command/.test(e) && /meta-audit/.test(e)));
 });
 
+test('missing human-ad-copy skill, meta-copy command, and copy reviewer fail', () => {
+  const root = makeFixture();
+  fs.rmSync(path.join(root, '.opencode', 'skills', 'human-ad-copy'), { recursive: true, force: true });
+  fs.rmSync(path.join(root, '.opencode', 'commands', 'meta-copy.md'), { force: true });
+  fs.rmSync(path.join(root, '.opencode', 'agents', 'meta-copy-reviewer.md'), { force: true });
+  const res = validateOpencode(root);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /Missing expected skill/.test(e) && /human-ad-copy/.test(e)));
+  assert.ok(res.errors.some((e) => /Missing expected command/.test(e) && /meta-copy/.test(e)));
+  assert.ok(res.errors.some((e) => /Missing expected agent/.test(e) && /meta-copy-reviewer/.test(e)));
+});
+
+test('missing scripting-and-storyboarding skill, meta-script command, and script reviewer fail', () => {
+  const root = makeFixture();
+  fs.rmSync(path.join(root, '.opencode', 'skills', 'scripting-and-storyboarding'), { recursive: true, force: true });
+  fs.rmSync(path.join(root, '.opencode', 'commands', 'meta-script.md'), { force: true });
+  fs.rmSync(path.join(root, '.opencode', 'agents', 'meta-script-reviewer.md'), { force: true });
+  const res = validateOpencode(root);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /Missing expected skill/.test(e) && /scripting-and-storyboarding/.test(e)));
+  assert.ok(res.errors.some((e) => /Missing expected command/.test(e) && /meta-script/.test(e)));
+  assert.ok(res.errors.some((e) => /Missing expected agent/.test(e) && /meta-script-reviewer/.test(e)));
+});
+
+test('missing nano-banana skill and creative reviewer fail', () => {
+  const root = makeFixture();
+  fs.rmSync(path.join(root, '.opencode', 'skills', 'nano-banana-image-ad'), { recursive: true, force: true });
+  fs.rmSync(path.join(root, '.opencode', 'agents', 'meta-creative-reviewer.md'), { force: true });
+  const res = validateOpencode(root);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /Missing expected skill/.test(e) && /nano-banana-image-ad/.test(e)));
+  assert.ok(res.errors.some((e) => /Missing expected agent/.test(e) && /meta-creative-reviewer/.test(e)));
+});
+
+test('missing chatgpt-image-ad skill fails', () => {
+  const root = makeFixture();
+  fs.rmSync(path.join(root, '.opencode', 'skills', 'chatgpt-image-ad'), { recursive: true, force: true });
+  const res = validateOpencode(root);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /Missing expected skill/.test(e) && /chatgpt-image-ad/.test(e)));
+});
+
+test('missing meta-retire command fails', () => {
+  const root = makeFixture();
+  fs.rmSync(path.join(root, '.opencode', 'commands', 'meta-retire.md'), { force: true });
+  const res = validateOpencode(root);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => /Missing expected command/.test(e) && /meta-retire/.test(e)));
+});
+
 test('skill missing frontmatter fields fails', () => {
   const root = makeFixture();
   fs.writeFileSync(

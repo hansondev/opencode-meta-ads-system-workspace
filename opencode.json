@@ -19,6 +19,14 @@
         "timeout": {
           "startup": 120000
         }
+      },
+      "muapi": {
+        "type": "remote",
+        "url": "https://api.muapi.ai/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:MUAPI_API_KEY}"
+        }
       }
     }
   }

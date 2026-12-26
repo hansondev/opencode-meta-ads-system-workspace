@@ -11,7 +11,7 @@ This skill is a guided setup and documentation workflow. It does not prove a pix
 
 ## Non-negotiable rules
 
-- **No secrets in prompts, commands, logs, or files.** Never ask the user to paste an access token or app secret into chat, `$ARGUMENTS`, a shell command, a log file, `tracking/tracking-config.md`, or any workspace file. Reference the environment variable name only (for example `META_ADS_ACCESS_TOKEN`). Never print, echo, or log a token value, and never inspect a credential file and quote its contents.
+- **No secrets in prompts, commands, logs, or files.** Never ask the user to paste an access token or app secret into chat, `$ARGUMENTS`, a shell command, a log file, `tracking/tracking-config.md`, or any workspace file. Reference the environment variable name only (for example `META_ADS_ACCESS_TOKEN`). Never print, echo, or log a token value, and never read `.env` directly or quote its contents. Only `node scripts/workspace-account.mjs read` may resolve the non-secret `META_ADS_ACCOUNT_ID` from `.env`.
 - **Check before assuming tool capability.** Read-only discovery through connected Meta tools, the official Meta CLI, or an SDK is allowed only after confirming that interface is actually available and authenticated in this session. If it is unavailable, guide the user manually with the steps below. Never claim an API read or verification happened when it did not.
 - **CAPI is not configured and is out of scope.** Do not configure, claim, or imply server-side Conversions API / Stape / Zapier CAPI coverage. The tracking config must state `CAPI: not configured (out of scope)`.
 - **Evidence over assumptions.** Every verification row records what was observed, where, when, and by what method. If pixel helper or Events Manager evidence is missing, mark verification `not verified` or `UNKNOWN` - never fabricate a firing event.
@@ -36,10 +36,12 @@ If the user runs a command/slash entry point, `$ARGUMENTS` may supply a starting
 
 ## Step 1 - Confirm account and business setup
 
+Resolve the workspace's single account first with `node scripts/workspace-account.mjs read`. If it is missing or invalid, stop and point to `templates/pre-setup-prompt.md`; if the user supplies a different account or existing tracking records another, stop and explain that a fresh clone is required for another account. Use the resolved `act_<digits>` ID as the default and compare it with read-only account metadata when a connected Meta interface is available.
+
 Ask whether the user already has a Meta Business account, ad account, and Facebook Page.
 
-- If yes: collect the ad account ID, currency, timezone, required Facebook Page ID (preflight requires `account.page_id` in the tracking handoff), and default landing URL. Normalize a bare numeric ad account ID to `act_<digits>` only when the user confirms the number. Have the user confirm the account opens at `https://business.facebook.com/adsmanager/manage/campaigns?act=<NUMERIC_ID>` and is theirs.
-- If no: walk them through creating a Business account and ad account in Meta Business Suite, choosing currency and timezone. Warn that currency and timezone are hard to change later. A funding source is only charged for actual ad spend; campaigns are created paused.
+- If yes: confirm the resolved ad account ID, then collect currency, timezone, required Facebook Page ID (preflight requires `account.page_id` in the tracking handoff), and default landing URL. Normalize a bare numeric ad account ID only through `workspace-account.mjs normalize` when the user confirms the number. Have the user confirm the account opens at `https://business.facebook.com/adsmanager/manage/campaigns?act=<NUMERIC_ID>` and is theirs. If it is not the configured account, stop rather than switching.
+- If no: walk them through creating a Business account and ad account in Meta Business Suite, choosing currency and timezone. Warn that currency and timezone are hard to change later. A funding source is only charged for actual ad spend; campaigns are created paused. After creating an account, it must match the workspace's single-account setup or be confirmed in a fresh clone.
 
 If a connected Meta interface is confirmed available, use a read-only call to verify the ad account, currency, and timezone, and record that check as evidence. Otherwise record what the user confirmed and mark unverified items `UNKNOWN`.
 
@@ -190,7 +192,7 @@ Verification status values recorded in the tracking config: `verified`, `partial
 
 ## Step 9 - Write `tracking/tracking-config.md`
 
-After collecting evidence, write `tracking/tracking-config.md` from the template at `.opencode/skills/meta-tracking-setup/templates/tracking-config-template.md` (relative to this skill's directory). Create the `tracking/` directory if missing. Required content:
+After collecting evidence, write `tracking/tracking-config.md` from the template at `.opencode/skills/meta-tracking-setup/templates/tracking-config-template.md` (relative to this skill's directory). Create the `tracking/` directory if missing. If the file already exists and records a different account ID, stop instead of overwriting; preserve existing confirmed tracking data unless the user reviews and approves a change. Required content:
 
 - Setup status (`ready` only when all preflight-required fields are known and pixel/event verification is recorded; otherwise `draft` or `blocked`).
 - Account: ad account ID, currency, timezone, Business Manager URL (no secrets).

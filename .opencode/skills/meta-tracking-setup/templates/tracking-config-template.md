@@ -11,7 +11,8 @@ or claim verification that was not observed.
 
 ## Account
 
-- **Ad account ID:** UNKNOWN (format `act_XXXXXXXXX`)
+- **Workspace account setting:** `META_ADS_ACCOUNT_ID` (resolve only with `node scripts/workspace-account.mjs read`; never read `.env` directly)
+- **Ad account ID:** UNKNOWN (format `act_XXXXXXXXX`; must match the workspace setting)
 - **Currency:** UNKNOWN (3-letter ISO code, for example `USD`)
 - **Timezone:** UNKNOWN (IANA timezone, for example `America/New_York`)
 - **Business Manager URL:** UNKNOWN
