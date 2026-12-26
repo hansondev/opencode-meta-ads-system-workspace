@@ -8,7 +8,9 @@
     "test": "node --test tests/*.test.mjs",
     "validate:opencode": "node scripts/validate-opencode.mjs",
     "validate:strategy": "node scripts/validate-strategy.mjs templates/strategy-example.md --strict-assets",
+    "validate:plan": "node scripts/validate-production-plan.mjs templates/production-plan-example.md",
     "validate:preflight": "node scripts/validate-campaign-preflight.mjs templates/campaign-preflight.example.json",
+    "validate:performance": "node scripts/validate-performance-report.mjs templates/performance-check.example.md",
     "discover:help": "node scripts/competitor-discovery.mjs --help"
   },
   "dependencies": {

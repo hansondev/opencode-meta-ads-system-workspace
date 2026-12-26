@@ -19,6 +19,7 @@ const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const PREFLIGHT_KEYS = new Set([
   'approval',
   'account',
+  'destination',
   'strategy_path',
   'tracking_config_path',
   'creative_manifest_path',
@@ -26,6 +27,43 @@ const PREFLIGHT_KEYS = new Set([
   'assets',
   'create_status',
   'activate',
+]);
+const DESTINATION_KEYS = new Set(['mode', 'reference', 'mirrored_fields']);
+const DESTINATION_REFERENCE_KEYS = new Set(['campaign_id', 'adset_id', 'ad_id', 'creative_id']);
+const MIRRORED_FIELD_KEYS = new Set([
+  'attribution_spec',
+  'frequency_control_specs',
+  'bid_constraints',
+  'bid_strategy',
+  'bid_amount',
+  'targeting',
+  'placement',
+  'placement_soft_opt_out',
+  'promoted_object',
+  'optimization_goal',
+  'billing_event',
+  'destination_type',
+  'pacing_type',
+  'smart_promotion_type',
+  'special_ad_categories',
+  'special_ad_category_country',
+  'spend_cap',
+  'dsa_beneficiary',
+  'dsa_payor',
+  'is_dynamic_creative',
+  'adset_schedule',
+  'is_skadnetwork_attribution',
+  'degrees_of_freedom_spec',
+  'url_tags',
+  'contextual_multi_ads',
+  'instagram_user_id',
+  'tracking_specs',
+  'conversion_domain',
+  'source_campaign_id',
+  'source_adset_id',
+  'source_ad_id',
+  'authorization_category',
+  'applink_treatment',
 ]);
 const APPROVAL_KEYS = new Set(['approved', 'approved_by', 'approved_at', 'scope', 'plan_digest']);
 const ACCOUNT_KEYS = new Set([
@@ -147,6 +185,14 @@ export function computePreflightDigest(input, opts = {}) {
   const manifestText =
     readWorkspaceText(root, input?.creative_manifest_path) ??
     (isNonEmptyString(opts.manifestText) ? opts.manifestText : '');
+  const strategyResolved = resolveWorkspaceFile(root, input?.strategy_path);
+  const copyHandoffPath = strategyResolved.error
+    ? null
+    : path.join(path.dirname(strategyResolved.abs), 'copy-handoff.md');
+  const copyHandoffText =
+    copyHandoffPath && fs.existsSync(copyHandoffPath)
+      ? fs.readFileSync(copyHandoffPath, 'utf8')
+      : null;
   const assetHashes = (Array.isArray(input?.assets) ? input.assets : [])
     .map((asset) => {
       const resolved = isObject(asset) ? resolveWorkspaceFile(root, asset.path) : { error: true };
@@ -160,7 +206,7 @@ export function computePreflightDigest(input, opts = {}) {
       };
     })
     .sort((a, b) => `${a.name}\0${a.path}`.localeCompare(`${b.name}\0${b.path}`));
-  return crypto
+  const digest = crypto
     .createHash('sha256')
     .update(stableStringify(withoutApproval))
     .update('\0')
@@ -170,8 +216,9 @@ export function computePreflightDigest(input, opts = {}) {
     .update('\0')
     .update(manifestText)
     .update('\0')
-    .update(stableStringify(assetHashes))
-    .digest('hex');
+    .update(stableStringify(assetHashes));
+  if (copyHandoffText !== null) digest.update('\0').update(copyHandoffText);
+  return digest.digest('hex');
 }
 
 function markdownSection(text, heading) {
@@ -605,6 +652,72 @@ export function validatePreflight(input, opts = {}) {
     if (!isValidTimeZone(account.timezone)) errors.push('account.timezone must be a valid IANA timezone');
   }
 
+  // Optional destination plan (existing / mirror / new), bound into plan_digest.
+  if (input.destination !== undefined) {
+    const destination = input.destination;
+    if (!isObject(destination)) {
+      errors.push('destination must be an object when present');
+    } else {
+      checkUnknownKeys(destination, DESTINATION_KEYS, 'destination', errors);
+      const mode = destination.mode;
+      if (!['new', 'existing', 'mirror'].includes(mode)) {
+        errors.push('destination.mode must be "new", "existing", or "mirror"');
+      }
+      const reference = destination.reference;
+      const hasReference = reference !== undefined && reference !== null;
+      if (hasReference) {
+        if (!isObject(reference)) {
+          errors.push('destination.reference must be an object');
+        } else {
+          checkUnknownKeys(reference, DESTINATION_REFERENCE_KEYS, 'destination.reference', errors);
+          for (const key of DESTINATION_REFERENCE_KEYS) {
+            const value = reference[key];
+            if (value === undefined || value === null) continue;
+            if (!isIdLike(value)) {
+              errors.push(`destination.reference.${key} must be a positive numeric ID or null`);
+            }
+          }
+        }
+      }
+      if (mode === 'new') {
+        if (isObject(reference) && Object.values(reference).some((v) => v !== undefined && v !== null)) {
+          errors.push('destination.reference must be empty for destination.mode "new"');
+        }
+        if (destination.mirrored_fields !== undefined) {
+          errors.push('destination.mirrored_fields is only allowed for destination.mode "mirror"');
+        }
+      }
+      if (mode === 'existing') {
+        if (!isObject(reference) || !isIdLike(reference.campaign_id) || !isIdLike(reference.adset_id)) {
+          errors.push('destination.mode "existing" requires destination.reference.campaign_id and adset_id');
+        }
+        if (destination.mirrored_fields !== undefined) {
+          errors.push('destination.mirrored_fields is only allowed for destination.mode "mirror"');
+        }
+      }
+      if (mode === 'mirror') {
+        if (
+          !isObject(reference) ||
+          !isIdLike(reference.campaign_id) ||
+          !isIdLike(reference.adset_id) ||
+          !isIdLike(reference.ad_id)
+        ) {
+          errors.push('destination.mode "mirror" requires destination.reference.campaign_id, adset_id, and ad_id');
+        }
+        if (destination.mirrored_fields !== undefined) {
+          if (!isObject(destination.mirrored_fields)) {
+            errors.push('destination.mirrored_fields must be an object when present');
+          } else {
+            checkUnknownKeys(destination.mirrored_fields, MIRRORED_FIELD_KEYS, 'destination.mirrored_fields', errors);
+            if (Object.keys(destination.mirrored_fields).length === 0) {
+              errors.push('destination.mirrored_fields must be a non-empty object when present');
+            }
+          }
+        }
+      }
+    }
+  }
+
   // Budget cap (account-level aggregate daily cap across all campaigns)
   const maxBudget = input.max_daily_budget_minor;
   if (!isPositiveInt(maxBudget)) {
@@ -654,7 +767,11 @@ export function validatePreflight(input, opts = {}) {
   const loadedStrategies = [];
   for (const target of strategyTargets) {
     const text = fs.readFileSync(target.abs, 'utf8');
-    const result = validateStrategyMarkdown(text, { root, strictAssets: true });
+    const handoffPath = path.join(path.dirname(target.abs), 'copy-handoff.md');
+    const copyHandoffText = fs.existsSync(handoffPath)
+      ? fs.readFileSync(handoffPath, 'utf8')
+      : null;
+    const result = validateStrategyMarkdown(text, { root, strictAssets: true, copyHandoffText });
     for (const e of result.errors) errors.push(`strategy: ${e}`);
     for (const w of result.warnings) warnings.push(`strategy: ${w}`);
     if (result.data) loadedStrategies.push({ ...target, data: result.data });

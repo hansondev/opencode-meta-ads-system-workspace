@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "run_key": "2026-12-24-example-run",
+  "created_at": "2026-12-24T15:05:00Z",
+  "workspace_root": "C:/path/to/meta_ads_workspace",
+  "backend": "mcp",
+  "creative_backend": "cli",
+  "ad_account": {
+    "name": "Example Ad Account",
+    "id": "act_123456789"
+  },
+  "preflight_path": "templates/campaign-preflight.example.json",
+  "plan_digest": "0577396bb849be732cf0d4bdf7fe07ae5c43a0331b05845ba667c8c639ad88de",
+  "plan": {
+    "destination_path": "new",
+    "campaign": {
+      "name": "LEADS_EXAMPLE-US_2026-12-24",
+      "id": null,
+      "objective": "OUTCOME_LEADS"
+    },
+    "ad_set": {
+      "name": "LEADS-EXAMPLE-1224_INT-STACK-A_PAIN-AGITATION",
+      "id": null,
+      "daily_budget_minor_units": 5000
+    },
+    "media_assets": [
+      {
+        "label": "assets/creatives/2026-12-24-example/example.png",
+        "kind": "image",
+        "source": "local"
+      }
+    ],
+    "variants_per_creative": {
+      "bodies": 5,
+      "titles": 5,
+      "descriptions": 3
+    },
+    "expected_creatives": 1,
+    "expected_ads": 1,
+    "reference": {
+      "campaign_id": null,
+      "adset_id": null,
+      "ad_id": null
+    }
+  },
+  "plan_approval": {
+    "wording": "Approve paused creation of these exact objects under act_123456789; not activation.",
+    "at": "2026-12-24T15:00:00Z"
+  },
+  "copy_handoff_path": "strategies/2026-12-24-example/copy-handoff.md",
+  "copy_handoff_version": "v1",
+  "copy_pool_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "copy_approval": {
+    "wording": "Approve this copy pool as shown (sha256 000000000000).",
+    "at": "2026-12-24T15:10:00Z"
+  },
+  "objects": [
+    {
+      "type": "campaign",
+      "id": "120000000000000001",
+      "name": "LEADS_EXAMPLE-US_2026-12-24",
+      "status": "PAUSED",
+      "backend": "mcp",
+      "created_at": "2026-12-24T15:12:00Z",
+      "verified": true
+    }
+  ],
+  "final_assertion": {
+    "non_deleted_ads": 1,
+    "run_owned_creatives": 1,
+    "asserted_at": "2026-12-24T15:14:00Z"
+  },
+  "completed_at": "2026-12-24T15:14:00Z",
+  "events": [
+    {
+      "at": "2026-12-24T15:11:00Z",
+      "event": "media_upload_routed_to_cli",
+      "detail": "MCP upload tools unavailable in this session"
+    }
+  ]
+}

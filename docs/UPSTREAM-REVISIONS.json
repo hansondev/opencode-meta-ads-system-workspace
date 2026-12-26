@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-24",
+  "recorded_at": "2026-12-26",
   "source_organization": "bosar-academy",
   "repositories": {
     "cc-meta-ads-system": "072b76dc26fe78795ab2b2a80169876b8d449bfb",
@@ -17,7 +17,13 @@
       "repository": "https://github.com/mrpaidsocial/hermes-ad-agent.git",
       "commit": "9a705d7ffa5827269d75e23b3f136309fbb3f321",
       "license": "MIT",
-      "used_for": "Adapted skills/account-audit into .opencode/skills/meta-account-audit; no upstream installer, Hermes memory, direct Graph token path, or rebuild/mirror workflow imported."
+      "used_for": "Adapted skills/account-audit into .opencode/skills/meta-account-audit, skills/human-ad-copy into .opencode/skills/human-ad-copy (with references and a workspace Node validator), skills/nano-banana-image-ad plus skills/image-ad-clone/references/prompt-library.md into .opencode/skills/nano-banana-image-ad (with references, manifest/cost/QA workflow, and meta-creative-reviewer), and skills/meta-ad-launcher plus its references/rebuild-fields.md into .opencode/skills/meta-campaigns (with references/rebuild-fields.md, templates/launch-ledger.example.json, /meta-retire command, updated preflight/create/activate/ads commands and meta-reviewer checks); no upstream installer, MCP provider config, Hermes memory/setup-state, direct Graph token path, fixed credit rates, or unapproved launcher shortcut imported. Also adapted skills/meta-performance-loop into .opencode/skills/meta-performance-loop (with /meta-performance command, templates/performance-check.md and example, scripts/validate-performance-report.mjs, read-only meta-performance-reviewer, and private gitignored reports/meta-performance/ output); no Hermes cron/setup-state/BRAND.md/memory or direct Graph API path imported. Also adapted skills/chatgpt-image-ad into .opencode/skills/chatgpt-image-ad (SKILL, prompting guide, license, shared read-only prompt-library reference, gpt-image-2 routing from meta-ad-creative and /meta-creative, meta-creative-reviewer model checks); both image-ad skills target the MuAPI hosted MCP server (muapi_image_generate, muapi_image_edit, muapi_upload_image, muapi_predict_result, muapi_account_balance, search_models) with the remote muapi entry in opencode.json (oauth false, Authorization Bearer {env:MUAPI_API_KEY}); no Hermes setup-state/BRAND.md/outputs paths or fixed credit rates imported."
+    },
+    "social-media-skills": {
+      "repository": "https://github.com/social-media-skills/skills.git",
+      "commit": "f28cef2b7067ec64e79c9d85421c022c06659e03",
+      "license": "MIT",
+      "used_for": "Adapted skills/scripting-and-storyboarding (SKILL.md, four references, evals) into .opencode/skills/scripting-and-storyboarding with workspace context/strategy/copy paths, marketing/scripts/<plan-slug>/production-plan.md artifact, templates/production-plan.template.md + example, scripts/validate-production-plan.mjs, /meta-script command, meta-script-reviewer subagent, and gated Meta publishing handoff in place of upstream WoopSocial/scheduling; no upstream installer, tool integrations, other 105 skills, or WoopSocial MCP config imported."
     }
   }
 }

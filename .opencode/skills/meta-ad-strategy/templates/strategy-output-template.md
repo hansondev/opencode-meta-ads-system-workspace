@@ -205,10 +205,15 @@ campaigns:
           - name: "[CREATIVE-NAME]"
             format: static  # or video-ugc, video-ai, carousel
             asset_path: ./assets/creatives/[strategy-id]/[file].png
-            primary_text: |
+            primary_text: |-
               [primary text exactly as it should appear]
             headline: "[headline]"
             description: "[description]"
+            # Optional: added by /meta-copy after explicit copy approval.
+            # copy_pool:
+            #   bodies: [5 primary texts]
+            #   titles: [5 headlines]
+            #   descriptions: [3 descriptions]
             cta: LEARN_MORE  # or SIGN_UP, SHOP_NOW, APPLY_NOW, etc.
             link_url: "[URL with UTMs, e.g. https://example.com/?utm_source=meta&utm_campaign=[CAMPAIGN-NAME]&utm_content=[CREATIVE-NAME]]"
 kill_thresholds:
